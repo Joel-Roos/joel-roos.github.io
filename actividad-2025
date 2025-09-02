@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ciberseguridad para Jóvenes</title>
+    <!-- Carga de Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to right, #6EE7B7, #3B82F6);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            max-width: 90%;
+            width: 700px;
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .draggable {
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.2s ease;
+        }
+        .droppable {
+            min-height: 2.5rem;
+            border: 2px dashed #9CA3AF;
+            background-color: #F9FAFB;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .incorrect-shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container text-center">
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="p-6">
+        <h1 class="text-4xl font-bold mb-4 text-slate-800">Ciberseguridad para Jóvenes</h1>
+        <p class="text-lg text-slate-600 mb-8">
+            ¡Prepárate para convertirte en un detective digital! Aprende a protegerte en línea con actividades divertidas e interactivas.
+        </p>
+        <button id="start-button" class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-full transition-all duration-300">
+            Comenzar
+        </button>
+    </div>
+
+    <!-- Pantalla de Juego -->
+    <div id="game-screen" class="hidden">
+        <div class="flex justify-between items-center mb-4">
+            <div class="text-lg font-semibold text-slate-700">Puntaje: <span id="score-display">0</span></div>
+            <div class="text-lg font-semibold text-slate-700">Tiempo: <span id="timer-display">0s</span></div>
+        </div>
+        <div id="activity-type" class="text-xl font-semibold mb-4 text-slate-700"></div>
+        <div id="question-container" class="mb-6 min-h-[100px] flex items-center justify-center">
+            <!-- Contenido de la pregunta -->
+        </div>
+        <div id="options-container" class="space-y-4 md:space-y-0 md:space-x-4 flex flex-col md:flex-row justify-center items-center">
+            <!-- Opciones de respuesta -->
+        </div>
+        <div id="feedback-container" class="mt-4 p-4 rounded-lg text-white font-bold transition-all duration-300 transform scale-0">
+            <!-- Mensajes de feedback -->
+        </div>
+        <div id="next-button-container" class="mt-6 hidden">
+            <button id="next-button" class="px-6 py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-full transition-all duration-300">
+                Siguiente
+            </button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Finalización del Juego -->
+    <div id="end-screen" class="hidden p-6">
+        <h2 class="text-3xl font-bold mb-4 text-slate-800">¡Actividad Terminada!</h2>
+        <p class="text-xl text-slate-600 mb-2">Tu puntaje final es: <span id="final-score-display" class="font-bold text-blue-600"></span></p>
+        <p class="text-lg text-slate-600 mb-8">¡Has completado el curso de ciberseguridad! Recuerda siempre aplicar lo que has aprendido para mantenerte seguro en línea.</p>
+        <button id="show-scores-button" class="px-6 py-3 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-full transition-all duration-300">
+            Ver Tabla de Puntajes
+        </button>
+    </div>
+
+    <!-- Pantalla para Insertar el Nombre -->
+    <div id="score-entry-screen" class="hidden p-6">
+        <h2 class="text-3xl font-bold mb-4 text-slate-800">¡Felicidades!</h2>
+        <p class="text-lg text-slate-600 mb-4">Ingresa tu nombre para guardar tu puntaje en la tabla.</p>
+        <input type="text" id="player-name-input" class="w-full md:w-1/2 p-3 text-lg border-2 border-gray-300 rounded-lg text-center focus:outline-none focus:border-blue-500 transition-colors mb-4" placeholder="Tu nombre...">
+        <button id="save-score-button" class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-full transition-all duration-300">
+            Guardar Puntaje
+        </button>
+    </div>
+
+    <!-- Pantalla de la Tabla de Puntajes -->
+    <div id="high-scores-screen" class="hidden p-6">
+        <h2 class="text-3xl font-bold mb-6 text-slate-800">Tabla de Mejores Puntajes</h2>
+        <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nombre</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Puntaje</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tiempo</th>
+                </tr>
+            </thead>
+            <tbody id="scores-table-body" class="bg-white divide-y divide-gray-200">
+                <!-- Los puntajes se insertarán aquí con JS -->
+            </tbody>
+        </table>
+        <button id="restart-button" class="mt-6 px-6 py-3 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-full transition-all duration-300">
+            Reiniciar Juego
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // Variables y elementos del DOM
+    const startScreen = document.getElementById('start-screen');
+    const startButton = document.getElementById('start-button');
+    const gameScreen = document.getElementById('game-screen');
+    const endScreen = document.getElementById('end-screen');
+    const showScoresButton = document.getElementById('show-scores-button');
+    const restartButton = document.getElementById('restart-button');
+    const scoreEntryScreen = document.getElementById('score-entry-screen');
+    const playerNameInput = document.getElementById('player-name-input');
+    const saveScoreButton = document.getElementById('save-score-button');
+    const highScoresScreen = document.getElementById('high-scores-screen');
+    const scoresTableBody = document.getElementById('scores-table-body');
+    const activityTypeEl = document.getElementById('activity-type');
+    const questionContainer = document.getElementById('question-container');
+    const optionsContainer = document.getElementById('options-container');
+    const feedbackContainer = document.getElementById('feedback-container');
+    const nextButtonContainer = document.getElementById('next-button-container');
+    const nextButton = document.getElementById('next-button');
+    const scoreDisplay = document.getElementById('score-display');
+    const timerDisplay = document.getElementById('timer-display');
+    const finalScoreDisplay = document.getElementById('final-score-display');
+
+    let currentActivityIndex = 0;
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let startTime;
+    let timerInterval;
+    let feedbackTimer; // Variable para gestionar el temporizador de feedback
+
+    // Puntos por pregunta correcta
+    const POINTS_PER_QUESTION = 100;
+
+    // --- Datos de las Actividades ---
+    const activities = [
+        // Actividad 1: Verdadero o Falso
+        {
+            type: "Verdadero o Falso",
+            questions: [
+                { text: "El 'grooming' es cuando un adulto intenta ganarse la confianza de un menor en internet para manipularlo.", answer: true, explanation: "¡Correcto! El grooming es una táctica peligrosa que busca manipular a jóvenes en línea." },
+                { text: "El 'phishing' es una técnica para robar información personal, como contraseñas, haciéndose pasar por una entidad de confianza.", answer: true, explanation: "¡Correcto! Siempre verifica el remitente de los correos y los enlaces antes de hacer clic." },
+                { text: "Una contraseña segura debe ser fácil de recordar, como tu fecha de nacimiento.", answer: false, explanation: "¡Falso! Las contraseñas seguras son complejas, largas y únicas. Usa combinaciones de mayúsculas, minúsculas, números y símbolos." },
+                { text: "Los 'datos' que compartes en internet no tienen valor y no necesitan ser protegidos.", answer: false, explanation: "¡Falso! Tus datos son valiosos y pueden ser usados por terceros, por eso es crucial proteger tu información personal." }
+            ]
+        },
+        // Actividad 2: Arrastrar y Soltar
+        {
+            type: "Arrastrar y Soltar",
+            questions: [
+                {
+                    prompt: "Arrastra la palabra al concepto correcto:",
+                    options: ["Hacker", "Malware", "Ciberataque"],
+                    items: [
+                        { concept: "Malware", definition: "Término que engloba cualquier software malicioso, incluyendo virus y troyanos." },
+                        { concept: "Hacker", definition: "Persona que explora sistemas informáticos para encontrar vulnerabilidades." },
+                        { concept: "Ciberataque", definition: "Ataque deliberado a un sistema informático o red para robar, alterar o destruir datos." }
+                    ]
+                },
+                 {
+                    prompt: "Arrastra la palabra al concepto correcto:",
+                    options: ["Ética", "Privacidad", "Seguridad"],
+                    items: [
+                        { concept: "Privacidad", definition: "El derecho a controlar quién puede ver y usar tu información personal." },
+                        { concept: "Ética", definition: "Actuar de forma responsable y respetuosa en el mundo digital." },
+                        { concept: "Seguridad", definition: "Conjunto de medidas para proteger tus dispositivos y datos de amenazas." }
+                    ]
+                },
+                 {
+                    prompt: "Arrastra la palabra al concepto correcto:",
+                    options: ["Contraseña", "Datos", "Virus"],
+                    items: [
+                        { concept: "Contraseña", definition: "Una clave secreta para proteger el acceso a tus cuentas." },
+                        { concept: "Datos", definition: "Información personal que generas y compartes en línea." },
+                        { concept: "Virus", definition: "Un tipo de malware que se duplica a sí mismo para dañar archivos." }
+                    ]
+                }
+            ]
+        },
+        // Actividad 3: Completar la Palabra
+        {
+            type: "Completar la Palabra",
+            questions: [
+                {
+                    prompt: "Completa la palabra faltante en la frase:",
+                    sentence: "La ____ es el derecho de mantener tu información personal privada en internet.",
+                    answer: "privacidad",
+                    explanation: "¡Muy bien! La privacidad digital es un derecho fundamental que todos debemos proteger."
+                },
+                {
+                    prompt: "Completa la palabra faltante en la frase:",
+                    sentence: "Una buena ____ es fundamental para proteger tus cuentas en línea.",
+                    answer: "seguridad",
+                    explanation: "¡Excelente! La seguridad es un concepto amplio que abarca todas las medidas para protegerte en el mundo digital."
+                },
+                {
+                    prompt: "Completa la palabra faltante en la frase:",
+                    sentence: "Los virus se pueden difundir a través de archivos adjuntos y sitios web no seguros, dañando tus datos.",
+                    answer: "virus",
+                    explanation: "¡Correcto! Los virus son un tipo de software malicioso que puede corromper tus archivos."
+                },
+                {
+                    prompt: "Completa la palabra faltante en la frase:",
+                    sentence: "La ____ digital es actuar de forma responsable, respetando a los demás en el mundo virtual.",
+                    answer: "ética",
+                    explanation: "¡Fantástico! La ética digital es tan importante como la ética en el mundo real."
+                }
+            ]
+        }
+    ];
+
+    // --- Funciones del Juego ---
+
+    function showScreen(screenId) {
+        startScreen.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+        endScreen.classList.add('hidden');
+        scoreEntryScreen.classList.add('hidden');
+        highScoresScreen.classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function startTimer() {
+        startTime = new Date();
+        timerInterval = setInterval(() => {
+            const elapsedTime = Math.floor((new Date() - startTime) / 1000);
+            timerDisplay.textContent = `${elapsedTime}s`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+    }
+
+    function startGame() {
+        currentActivityIndex = 0;
+        currentQuestionIndex = 0;
+        score = 0;
+        scoreDisplay.textContent = score;
+        showScreen('game-screen');
+        startTimer();
+        loadActivity();
+    }
+
+    function loadActivity() {
+        if (currentActivityIndex >= activities.length) {
+            stopTimer();
+            finalScoreDisplay.textContent = score;
+            showScreen('end-screen');
+            return;
+        }
+
+        const currentActivity = activities[currentActivityIndex];
+        activityTypeEl.textContent = currentActivity.type;
+        currentQuestionIndex = 0;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const currentActivity = activities[currentActivityIndex];
+        if (!currentActivity) {
+            return;
+        }
+        const currentQuestion = currentActivity.questions[currentQuestionIndex];
+
+        questionContainer.innerHTML = '';
+        optionsContainer.innerHTML = '';
+        feedbackContainer.classList.add('scale-0');
+        nextButtonContainer.classList.add('hidden');
+
+        if (currentActivity.type === "Verdadero o Falso") {
+            loadTrueFalse(currentQuestion);
+        } else if (currentActivity.type === "Arrastrar y Soltar") {
+            loadDragDrop(currentQuestion);
+        } else if (currentActivity.type === "Completar la Palabra") {
+            loadFillInTheBlank(currentQuestion);
+        }
+    }
+
+    function showFeedback(isCorrect, message, autoNext = true) {
+        clearTimeout(feedbackTimer); // Limpia el temporizador anterior
+        if (isCorrect) {
+            score += POINTS_PER_QUESTION;
+            scoreDisplay.textContent = score;
+        }
+        feedbackContainer.textContent = message;
+        feedbackContainer.classList.remove('bg-green-500', 'bg-red-500', 'scale-0', 'incorrect-shake');
+        if (isCorrect) {
+            feedbackContainer.classList.add('bg-green-500');
+        } else {
+            feedbackContainer.classList.add('bg-red-500', 'incorrect-shake');
+        }
+        feedbackContainer.classList.remove('scale-0');
+        feedbackContainer.classList.add('scale-100');
+        
+        if (autoNext) {
+            feedbackTimer = setTimeout(moveToNextQuestion, 5000); // 5 segundos para ver el feedback
+        } else {
+            nextButtonContainer.classList.remove('hidden');
+        }
+    }
+
+    function moveToNextQuestion() {
+        // Validación para evitar errores si el índice de la actividad está fuera de los límites
+        if (currentActivityIndex >= activities.length) {
+            return;
+        }
+
+        currentQuestionIndex++;
+        const currentActivity = activities[currentActivityIndex];
+        if (currentQuestionIndex < currentActivity.questions.length) {
+            loadQuestion();
+        } else {
+            currentActivityIndex++;
+            loadActivity();
+        }
+    }
+
+    // --- Lógica de Actividades Específicas ---
+
+    function loadTrueFalse(question) {
+        questionContainer.innerHTML = `<p class="text-xl font-medium text-slate-700">${question.text}</p>`;
+        optionsContainer.innerHTML = `
+            <button id="true-btn" class="px-6 py-3 w-32 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-full transition-all duration-300" onclick="checkTrueFalse(true)">Verdadero</button>
+            <button id="false-btn" class="px-6 py-3 w-32 bg-red-500 hover:bg-red-600 text-white font-bold rounded-full transition-all duration-300" onclick="checkTrueFalse(false)">Falso</button>
+        `;
+    }
+
+    window.checkTrueFalse = function(answer) {
+        // Deshabilitar botones para evitar clics múltiples
+        document.getElementById('true-btn').disabled = true;
+        document.getElementById('false-btn').disabled = true;
+
+        const question = activities[currentActivityIndex].questions[currentQuestionIndex];
+        if (answer === question.answer) {
+            showFeedback(true, `¡Correcto! ${question.explanation}`);
+        } else {
+            showFeedback(false, `Incorrecto. ${question.explanation}`);
+        }
+    };
+
+    function loadDragDrop(question) {
+        questionContainer.innerHTML = `<p class="text-xl font-medium text-slate-700 mb-6">${question.prompt}</p>`;
+        
+        const shuffledItems = shuffle([...question.items]);
+        
+        const dragItems = shuffle([...question.items]).map(item => `
+            <div id="drag-${item.concept}" class="draggable bg-blue-500 text-white p-3 rounded-xl cursor-grab text-center mb-2" draggable="true" data-concept="${item.concept}">
+                ${item.concept}
+            </div>
+        `).join('');
+        
+        const dropItems = shuffledItems.map(item => `
+            <div class="mb-4">
+                <p class="text-lg text-slate-600 mb-2">${item.definition}</p>
+                <div id="drop-${item.concept}" class="droppable p-4 rounded-xl transition-all duration-300" data-concept="${item.concept}"></div>
+            </div>
+        `).join('');
+
+        optionsContainer.innerHTML = `
+            <div id="drag-container" class="flex flex-wrap justify-center gap-4 mb-8">${dragItems}</div>
+            <div id="drop-container">${dropItems}</div>
+        `;
+        
+        let dragSrcEl = null;
+
+        document.querySelectorAll('.draggable').forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                dragSrcEl = item;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', item.dataset.concept);
+                setTimeout(() => item.classList.add('opacity-50'), 0);
+            });
+            item.addEventListener('dragend', () => {
+                item.classList.remove('opacity-50');
+            });
+        });
+
+        document.querySelectorAll('.droppable').forEach(item => {
+            item.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            });
+            item.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (dragSrcEl) {
+                    const droppedConcept = e.dataTransfer.getData('text/plain');
+                    const correctConcept = item.dataset.concept;
+                    
+                    const isCorrect = droppedConcept === correctConcept;
+                    
+                    const newDragEl = document.createElement('div');
+                    newDragEl.textContent = droppedConcept;
+                    newDragEl.classList.add('p-3', 'rounded-xl', 'text-center', 'font-bold');
+                    
+                    if (isCorrect) {
+                        newDragEl.classList.add('bg-green-100', 'text-green-700');
+                        score += POINTS_PER_QUESTION;
+                        scoreDisplay.textContent = score;
+                    } else {
+                        newDragEl.classList.add('bg-red-100', 'text-red-700');
+                    }
+                    
+                    item.innerHTML = '';
+                    item.appendChild(newDragEl);
+                    item.classList.remove('border-dashed', 'border-gray-400');
+                    dragSrcEl.remove();
+                    
+                    checkDragDropCompletion();
+                }
+            });
+        });
+    }
+
+    // Fisher-Yates shuffle algorithm
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function checkDragDropCompletion() {
+        const remainingDraggables = document.querySelectorAll('#drag-container .draggable');
+        if (remainingDraggables.length === 0) {
+            showFeedback(true, "¡Excelente! Has completado esta actividad de arrastrar y soltar.", false);
+        }
+    }
+
+    function loadFillInTheBlank(question) {
+        questionContainer.innerHTML = `
+            <p class="text-xl font-medium text-slate-700 mb-4">${question.prompt}</p>
+            <p class="text-lg text-slate-600 mb-4">${question.sentence.replace(question.answer, '____')}</p>
+            <input type="text" id="blank-input" class="w-full md:w-1/2 p-3 text-lg border-2 border-gray-300 rounded-lg text-center focus:outline-none focus:border-blue-500 transition-colors" placeholder="Escribe aquí...">
+        `;
+        optionsContainer.innerHTML = `
+            <button id="submit-btn" class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-full transition-all duration-300" onclick="checkFillInTheBlank()">Comprobar</button>
+        `;
+    }
+
+    window.checkFillInTheBlank = function() {
+        // Deshabilitar el input y el botón
+        document.getElementById('blank-input').disabled = true;
+        document.getElementById('submit-btn').disabled = true;
+        
+        const inputEl = document.getElementById('blank-input');
+        const userText = inputEl.value.trim().toLowerCase();
+        const question = activities[currentActivityIndex].questions[currentQuestionIndex];
+        const correctAnswer = question.answer.toLowerCase();
+
+        if (userText === correctAnswer) {
+            showFeedback(true, `¡Correcto! ${question.explanation}`);
+        } else {
+            showFeedback(false, `Incorrecto. La respuesta correcta era: '${question.answer}'. ${question.explanation}`);
+        }
+    };
+    
+    // --- Lógica del puntaje y la tabla ---
+
+    async function saveScore() {
+        // Deshabilitar el botón para evitar clics múltiples
+        document.getElementById('save-score-button').disabled = true;
+
+        const name = playerNameInput.value.trim();
+        if (name === "") {
+            // Reemplazamos alert() con una forma visual de notificar al usuario
+            playerNameInput.placeholder = "¡Debes ingresar tu nombre!";
+            playerNameInput.classList.add('border-red-500');
+            document.getElementById('save-score-button').disabled = false; // Vuelve a habilitar el botón si la validación falla
+            return;
+        }
+
+        const elapsedTime = Math.floor((new Date() - startTime) / 1000);
+        const newScore = {
+            name: name,
+            score: score,
+            time: elapsedTime
+        };
+
+        let scores = JSON.parse(localStorage.getItem('ciberseguridad_scores')) || [];
+        scores.push(newScore);
+        scores.sort((a, b) => b.score - a.score || a.time - b.time); // Ordena por puntaje (desc) y luego por tiempo (asc)
+        localStorage.setItem('ciberseguridad_scores', JSON.stringify(scores));
+
+        // Enviar el correo electrónico
+        const mailtoLink = `mailto:gabrielroos76@gmail.com?subject=Nuevo Puntaje de Ciberseguridad&body=¡Hola! El participante ${name} ha terminado el juego de ciberseguridad con un puntaje de ${score} en ${elapsedTime} segundos.`;
+        window.location.href = mailtoLink;
+
+        displayHighScores();
+    }
+
+    function displayHighScores() {
+        const scores = JSON.parse(localStorage.getItem('ciberseguridad_scores')) || [];
+        scoresTableBody.innerHTML = '';
+        scores.forEach(score => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap">${score.name}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${score.score}</td>
+                <td class="px-6 py-4 whitespace-nowrap">${score.time}s</td>
+            `;
+            scoresTableBody.appendChild(row);
+        });
+        showScreen('high-scores-screen');
+    }
+
+    // --- Event Listeners ---
+    startButton.addEventListener('click', startGame);
+    restartButton.addEventListener('click', startGame);
+    nextButton.addEventListener('click', moveToNextQuestion);
+    showScoresButton.addEventListener('click', () => showScreen('score-entry-screen'));
+    saveScoreButton.addEventListener('click', saveScore);
+
+    // Inicializar la aplicación mostrando la pantalla de inicio
+    showScreen('start-screen');
+</script>
+</body>
+</html>
